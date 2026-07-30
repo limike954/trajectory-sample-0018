@@ -144,12 +144,11 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
 
     NSString *localAddress = options[@"localAddress"];
     NSNumber *localPort = options[@"localPort"];
-    int connectTimeout = options[@"connectTimeout"] ? [options[@"connectTimeout"] intValue] / 1000 : -1;
 
     _host = host;
     _connecting = true;
     if (!localAddress && !localPort) {
-        result = [_tcpSocket connectToHost:host onPort:port withTimeout:connectTimeout error:error];
+        result = [_tcpSocket connectToHost:host onPort:port error:error];
     } else {
         NSMutableArray *interface = [NSMutableArray arrayWithCapacity:2];
         [interface addObject:localAddress ? localAddress : @""];
@@ -160,7 +159,7 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
             [_tcpSocket connectToHost:host
                                onPort:port
                          viaInterface:[interface componentsJoinedByString:@":"]
-                          withTimeout:connectTimeout
+                          withTimeout:-1
                                 error:error];
     }
     if (result && tlsOptions) {
@@ -580,9 +579,9 @@ NSString *const RCTTCPErrorDomain = @"RCTTCPErrorDomain";
 }
 
 - (void)socketDidCloseReadStream:(GCDAsyncSocket *)sock {
-    // TODO : investigate for half-closed sockets
-    // for now close the stream completely
-    [sock disconnect];
+    if (_clientDelegate) {
+        [_clientDelegate onEnd:[sock userData]];
+    }
 }
 
 - (void)socketDidDisconnect:(GCDAsyncSocket *)sock withError:(NSError *)err {

@@ -65,8 +65,7 @@ class TcpSocketClient extends TcpSocket {
         final int localPort = options.hasKey("localPort") ? options.getInt("localPort") : 0;
         // bind
         socket.bind(new InetSocketAddress(localInetAddress, localPort));
-        final int connectTimeout = options.hasKey("connectTimeout") ? options.getInt("connectTimeout") : 0; 
-        socket.connect(new InetSocketAddress(remoteInetAddress, port), connectTimeout);
+        socket.connect(new InetSocketAddress(remoteInetAddress, port));
         if (socket instanceof SSLSocket) ((SSLSocket) socket).startHandshake();
         startListening();
     }
@@ -267,7 +266,8 @@ class TcpSocketClient extends TcpSocket {
                     if (bufferCount > 0) {
                         receiverListener.onData(socketId, Arrays.copyOfRange(buffer, 0, bufferCount));
                     } else if (bufferCount == -1) {
-                        clientSocket.destroy();
+                        receiverListener.onEnd(socketId);
+                        break;
                     }
                 }
             } catch (IOException | InterruptedException ioe) {
